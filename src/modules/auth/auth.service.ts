@@ -114,7 +114,7 @@ export class AuthService {
     }
 
     // SMS modülün zaten OTP üretiyor + DB’ye kaydediyor
-    const result = await this.smsService.sendCode(phoneNumber);
+    const result = await this.smsService.sendCode(rawPhone);
 
     // PROD: result.code dönmesin (sms.service.ts içinde kaldıracaksın)
     return { success: true, phoneNumber: result.phoneNumber };

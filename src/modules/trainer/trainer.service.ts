@@ -11,13 +11,45 @@ export class TrainerService {
     private readonly trainerRepository: Repository<TrainerEntity>,
     @InjectRepository(MemberEntity)
     private readonly memberRepository: Repository<MemberEntity>,
-  ) {}
+  ) { }
 
   async findAllByTenant(tenantId: string): Promise<TrainerEntity[]> {
     return await this.trainerRepository.find({
       where: { tenantId },
       order: { createdAt: 'DESC' },
     });
+  }
+  async getTrainerPhoto(trainerId: number) {
+    const trainer = await this.trainerRepository.findOne({
+      where: { id: trainerId as any },
+      select: { id: true, profilePhotoUrl: true } as any,
+    });
+
+    if (!trainer) throw new NotFoundException('Trainer bulunamadı');
+
+    return {
+      trainerId: trainer.id,
+      profilePhotoUrl: trainer.profilePhotoUrl ?? null,
+    };
+  }
+
+  async updateTrainerPhoto(trainerId: number, profilePhotoUrl?: string) {
+    const trainer = await this.trainerRepository.findOne({
+      where: { id: trainerId as any },
+    });
+
+    if (!trainer) throw new NotFoundException('Trainer bulunamadı');
+
+    const cleaned = profilePhotoUrl?.trim();
+    trainer.profilePhotoUrl = cleaned && cleaned.length > 0 ? cleaned : undefined;
+
+
+    const saved = await this.trainerRepository.save(trainer);
+
+    return {
+      trainerId: saved.id,
+      profilePhotoUrl: saved.profilePhotoUrl ?? null,
+    };
   }
 
   // 1. Aktif eğitmenleri listeler

@@ -9,6 +9,7 @@ import {
   Req,
   UnauthorizedException,
   UseGuards,
+  Logger
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 
@@ -31,14 +32,14 @@ import { ForgotPasswordSendCodeRequestDto } from './dto/request/forgot-password-
 import { ForgotPasswordVerifyCodeRequestDto } from './dto/request/forgot-password-verify-code.request.dto';
 import { ForgotPasswordResetRequestDto } from './dto/request/forgot-password-reset.request.dto';
 
-
 // ✅ DTO'lar
-import { ChangePasswordRequestDto } from './dto/request/change-password.request.dto'; // ✅ güncel içerik: currentPassword + newPassword
+import { ChangePasswordRequestDto } from './dto/request/change-password.request.dto';
 import { LoginQrRequestDto } from './dto/request/login-qr.request.dto';
 import { ResetPasswordRequestDto } from './dto/request/reset-password.request.dto';
 
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
   constructor(private readonly authService: AuthService) { }
 
   @Throttle({ default: { limit: 4, ttl: 30000 } })
@@ -111,8 +112,11 @@ export class AuthController {
       const result = await this.authService.registerMember(dto, tenantId);
       return new BaseResponse(result, true, 'Üye başarıyla kaydedildi.');
     } catch (error) {
-      if (error.getStatus) throw error;
-      throw new BadRequestException('Üye kaydı başarısız oldu.');
+      this.logger.error(error?.message, error?.stack);
+
+      if (error?.getStatus) throw error;
+
+      throw new BadRequestException( error?.detail || error?.message || 'Üye kaydı başarısız oldu.');
     }
   }
 
@@ -135,8 +139,11 @@ export class AuthController {
       const result = await this.authService.registerTrainer(dto, tenantId);
       return new BaseResponse(result, true, 'Antrenör başarıyla kaydedildi.');
     } catch (error) {
-      if (error.getStatus) throw error;
-      throw new BadRequestException('Antrenör kaydı başarısız oldu.');
+      this.logger.error(error?.message, error?.stack);
+
+      if (error?.getStatus) throw error;
+
+      throw new BadRequestException( error?.detail || error?.message || 'Antrenör kaydı başarısız oldu.');
     }
   }
   // ✅ QR Token Üret (Member kendi token'ını üretir)
